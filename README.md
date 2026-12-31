@@ -30,6 +30,12 @@
 
 本产品免费、无广告、纯净。窗口底部保留优雅草科技标识与官网入口，便于用户认识优雅草软件产品，也便于公司持续服务个人用户与企业客户。
 
+## 开源地址
+
+https://gitcode.com/youyacao/YouyacaoSproutBrowser
+
+https://github.com/youyacao/YouyacaoSproutBrowser
+
 ## 本版本更新
 
 版本 **1.0.3**，发布日期 **2026年12月31日**。
