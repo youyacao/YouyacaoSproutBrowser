@@ -1,0 +1,55 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using YouyacaoSproutBrowser.Models;
+
+namespace YouyacaoSproutBrowser.Services;
+
+public static class SettingsStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            AppPaths.EnsureCreated();
+            if (!File.Exists(AppPaths.SettingsFile))
+            {
+                return new AppSettings { Schema = 2, WindowMaximized = true };
+            }
+
+            var json = File.ReadAllText(AppPaths.SettingsFile);
+            var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+            if (settings.Schema < 2)
+            {
+                settings.Schema = 2;
+                settings.WindowMaximized = true;
+            }
+
+            return settings;
+        }
+        catch
+        {
+            return new AppSettings { Schema = 2, WindowMaximized = true };
+        }
+    }
+
+    public static void Save(AppSettings settings)
+    {
+        try
+        {
+            settings.Schema = 2;
+            AppPaths.EnsureCreated();
+            File.WriteAllText(AppPaths.SettingsFile, JsonSerializer.Serialize(settings, JsonOptions));
+        }
+        catch
+        {
+            // Settings are convenience only; a failed write must not block shutdown.
+        }
+    }
+}

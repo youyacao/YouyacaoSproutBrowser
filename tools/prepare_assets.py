@@ -1,0 +1,31 @@
+from pathlib import Path
+import shutil
+from PIL import Image
+
+root = Path(r"h:\newclone\YouyacaoSproutBrowser")
+assets = root / "src" / "YouyacaoSproutBrowser" / "Assets"
+assets.mkdir(parents=True, exist_ok=True)
+
+logo = Image.open(assets / "logo.png").convert("RGBA")
+print("logo", logo.size, logo.mode)
+
+sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+logo.save(assets / "app.ico", format="ICO", sizes=sizes)
+print("ico written", (assets / "app.ico").stat().st_size)
+
+shutil.copy2(root / "src" / "img" / "youyacao.png", assets / "youyacao.png")
+shutil.copy2(root / "src" / "img" / "logo.svg", assets / "logo.svg")
+print("copied company logo and svg")
+
+# Installer wizard images: Inno Setup expects BMP.
+(root / "installer").mkdir(parents=True, exist_ok=True)
+wizard = Image.new("RGB", (164, 314), "#102016")
+mark = logo.resize((120, 120), Image.Resampling.LANCZOS)
+wizard.paste(mark, (22, 28), mark)
+wizard.save(root / "installer" / "wizard.bmp")
+
+small = logo.resize((55, 55), Image.Resampling.LANCZOS)
+small_bg = Image.new("RGB", (55, 55), "#f9f9f9")
+small_bg.paste(small, (0, 0), small)
+small_bg.save(root / "installer" / "wizard-small.bmp")
+print("installer bitmaps written")

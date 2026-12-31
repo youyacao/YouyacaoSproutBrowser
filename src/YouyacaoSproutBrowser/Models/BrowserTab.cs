@@ -1,0 +1,87 @@
+using System.Windows.Media;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace YouyacaoSproutBrowser.Models;
+
+public sealed class BrowserTab : ObservableObject
+{
+    private string _title = "新标签页";
+    private string _url = string.Empty;
+    private ImageSource? _favicon;
+    private bool _isActive;
+    private bool _isLoading;
+    private bool _canGoBack;
+    private bool _canGoForward;
+
+    public Guid Id { get; } = Guid.NewGuid();
+
+    public string Title
+    {
+        get => _title;
+        set
+        {
+            if (SetField(ref _title, string.IsNullOrWhiteSpace(value) ? "新标签页" : value.Trim()))
+            {
+                Raise(nameof(DisplayTitle));
+            }
+        }
+    }
+
+    public string Url
+    {
+        get => _url;
+        set
+        {
+            if (SetField(ref _url, value ?? string.Empty))
+            {
+                Raise(nameof(DisplayUrl));
+                Raise(nameof(IsNewTab));
+            }
+        }
+    }
+
+    public ImageSource? Favicon
+    {
+        get => _favicon;
+        set => SetField(ref _favicon, value);
+    }
+
+    public bool IsActive
+    {
+        get => _isActive;
+        set => SetField(ref _isActive, value);
+    }
+
+    public bool IsLoading
+    {
+        get => _isLoading;
+        set => SetField(ref _isLoading, value);
+    }
+
+    public bool CanGoBack
+    {
+        get => _canGoBack;
+        set => SetField(ref _canGoBack, value);
+    }
+
+    public bool CanGoForward
+    {
+        get => _canGoForward;
+        set => SetField(ref _canGoForward, value);
+    }
+
+    public string DisplayTitle => Title;
+
+    public string DisplayUrl => IsNewTab ? "新标签页" : Url;
+
+    public bool IsNewTab =>
+        string.IsNullOrWhiteSpace(Url) ||
+        Url.Equals("about:blank", StringComparison.OrdinalIgnoreCase) ||
+        Url.StartsWith("data:text/html", StringComparison.OrdinalIgnoreCase);
+
+    public WebView2? View { get; set; }
+
+    public bool IsDiscarded { get; set; }
+
+    public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
+}

@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>YouyacaoSproutBrowser</AssemblyName>
+    <RootNamespace>YouyacaoSproutBrowser</RootNamespace>
+    <Product>优雅草豆芽浏览器</Product>
+    <AssemblyTitle>优雅草豆芽浏览器</AssemblyTitle>
+    <Company>优雅草科技</Company>
+    <Description>专为工作场景打造的轻量桌面浏览器</Description>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <SatelliteResourceLanguages>zh-CN</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\youyacao.png" />
+    <Resource Include="Assets\company-mark.png" />
+    <Resource Include="Assets\app.ico" />
+    <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" Link="Assets\logo.png" />
+    <Content Include="Assets\logo.svg" CopyToOutputDirectory="PreserveNewest" Link="Assets\logo.svg" />
+    <Content Include="Assets\youyacao.png" CopyToOutputDirectory="PreserveNewest" Link="Assets\youyacao.png" />
+    <Content Include="Assets\company-mark.png" CopyToOutputDirectory="PreserveNewest" Link="Assets\company-mark.png" />
+  </ItemGroup>
+
+</Project>
