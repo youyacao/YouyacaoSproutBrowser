@@ -20,7 +20,8 @@ public sealed class BookmarkItem : ObservableObject
 {
     private string _title = string.Empty;
     private string? _url;
-    private bool _isExpanded = true;
+    private bool _isExpanded;
+    private bool _isSelected;
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
@@ -47,10 +48,20 @@ public sealed class BookmarkItem : ObservableObject
 
     public string DisplaySubtitle => IsFolder ? "文件夹" : Url ?? string.Empty;
 
+    public string BarTitle => IsFolder ? Title + " ▾" : Title;
+
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsExpanded
     {
         get => _isExpanded;
         set => SetField(ref _isExpanded, value);
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetField(ref _isSelected, value);
     }
 
     public ObservableCollection<BookmarkItem> Children { get; set; } = [];

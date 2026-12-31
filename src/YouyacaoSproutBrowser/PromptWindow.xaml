@@ -19,7 +19,7 @@
         Height="180"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="{StaticResource BgWindowBrush}"
+        Background="{DynamicResource WindowGradientBrush}"
         FontFamily="Segoe UI, Microsoft YaHei UI">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

@@ -139,6 +139,91 @@ public sealed class BookmarkStore
         return true;
     }
 
+    public bool MoveTo(BookmarkItem item, BookmarkItem newParent, int index)
+    {
+        if (item == Root || newParent is not { IsFolder: true } || item == newParent || Contains(item, newParent))
+        {
+            return false;
+        }
+
+        var oldParent = FindParent(Root, item);
+        if (oldParent is null)
+        {
+            return false;
+        }
+
+        var oldIndex = oldParent.Children.IndexOf(item);
+        if (oldIndex < 0)
+        {
+            return false;
+        }
+
+        oldParent.Children.RemoveAt(oldIndex);
+        if (oldParent == newParent && oldIndex < index)
+        {
+            index--;
+        }
+
+        index = Math.Clamp(index, 0, newParent.Children.Count);
+        newParent.Children.Insert(index, item);
+        Save();
+        return true;
+    }
+
+    public IList<BookmarkItem> GetBarItems()
+    {
+        var regular = FindFolder(Root, IsRegularFolder);
+        if (regular is { Children.Count: > 0 })
+        {
+            return regular.Children;
+        }
+
+        var bar = FindFolder(Root, IsBarFolder);
+        if (bar is not null)
+        {
+            var parent = FindParent(Root, bar) ?? Root;
+            if (parent.Children.Count(item => item.IsFolder) > 1)
+            {
+                return parent.Children;
+            }
+
+            return bar.Children;
+        }
+
+        return Root.Children;
+    }
+
+    public static bool IsRegularFolder(string? title)
+    {
+        var name = (title ?? string.Empty).Trim();
+        return name.Equals("普通书签", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("其他书签", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("Other bookmarks", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("Other Bookmarks", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool IsBarFolder(string? title)
+    {
+        var name = (title ?? string.Empty).Trim();
+        return name.Equals("收藏栏", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("书签栏", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("Bookmarks bar", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("Bookmarks Bar", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool Contains(BookmarkItem ancestor, BookmarkItem target)
+    {
+        foreach (var child in ancestor.Children)
+        {
+            if (child == target || Contains(child, target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void ReplaceAll(BookmarkItem root)
     {
         Root = root.IsFolder ? root : CreateRoot();
@@ -175,6 +260,25 @@ public sealed class BookmarkStore
             }
 
             var nested = FindParent(child, target);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    private BookmarkItem? FindFolder(BookmarkItem current, Func<string?, bool> match)
+    {
+        if (current.IsFolder && match(current.Title) && current != Root)
+        {
+            return current;
+        }
+
+        foreach (var child in current.Children)
+        {
+            var nested = FindFolder(child, match);
             if (nested is not null)
             {
                 return nested;

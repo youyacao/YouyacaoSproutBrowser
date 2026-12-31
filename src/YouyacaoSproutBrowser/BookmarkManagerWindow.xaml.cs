@@ -13,7 +13,9 @@
 // ============================================================================
 
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 using YouyacaoSproutBrowser.Models;
 using YouyacaoSproutBrowser.Services;
@@ -23,6 +25,8 @@ namespace YouyacaoSproutBrowser;
 public partial class BookmarkManagerWindow : Window
 {
     private readonly BookmarkStore _store;
+    private Point _dragStart;
+    private BookmarkItem? _dragItem;
 
     public BookmarkManagerWindow(BookmarkStore store)
     {
@@ -102,17 +106,17 @@ public partial class BookmarkManagerWindow : Window
 
     private void MoveUp_Click(object sender, RoutedEventArgs e)
     {
-        if (Selected is not null && _store.Move(Selected, -1))
+        if (Selected is not null)
         {
-            Reload();
+            _store.Move(Selected, -1);
         }
     }
 
     private void MoveDown_Click(object sender, RoutedEventArgs e)
     {
-        if (Selected is not null && _store.Move(Selected, 1))
+        if (Selected is not null)
         {
-            Reload();
+            _store.Move(Selected, 1);
         }
     }
 
@@ -181,5 +185,133 @@ public partial class BookmarkManagerWindow : Window
         {
             MessageBox.Show(this, "导出失败：\n" + ex.Message, "收藏夹", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void Window_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStart = e.GetPosition(null);
+        _dragItem = FindBookmarkItem(e.OriginalSource as DependencyObject);
+    }
+
+    private void Window_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragItem is null)
+        {
+            return;
+        }
+
+        var position = e.GetPosition(null);
+        if (Math.Abs(position.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(position.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        var item = _dragItem;
+        _dragItem = null;
+        var data = new DataObject(typeof(BookmarkItem).FullName!, item);
+        DragDrop.DoDragDrop(BookmarkTree, data, DragDropEffects.Move);
+    }
+
+    private void BookmarkTree_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = TryGetDraggedItem(e.Data) is not null ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void BookmarkTree_Drop(object sender, DragEventArgs e)
+    {
+        if (TryGetDraggedItem(e.Data) is not BookmarkItem source)
+        {
+            return;
+        }
+
+        var target = FindDropTarget(e) ?? FindBookmarkItem(e.OriginalSource as DependencyObject);
+        if (target is null)
+        {
+            _store.MoveTo(source, _store.Root, _store.Root.Children.Count);
+            SelectItem(source);
+            return;
+        }
+
+        if (target == source)
+        {
+            return;
+        }
+
+        if (target.IsFolder)
+        {
+            target.IsExpanded = true;
+            _store.MoveTo(source, target, target.Children.Count);
+            SelectItem(source);
+            return;
+        }
+
+        var parent = FindParent(_store.Root, target) ?? _store.Root;
+        var index = parent.Children.IndexOf(target);
+        _store.MoveTo(source, parent, index < 0 ? parent.Children.Count : index);
+        SelectItem(source);
+    }
+
+    private BookmarkItem? FindDropTarget(DragEventArgs e)
+    {
+        var point = e.GetPosition(BookmarkTree);
+        var hit = BookmarkTree.InputHitTest(point) as DependencyObject;
+        return FindBookmarkItem(hit);
+    }
+
+    private void SelectItem(BookmarkItem item)
+    {
+        ClearSelection(_store.Root);
+        item.IsSelected = true;
+    }
+
+    private static void ClearSelection(BookmarkItem current)
+    {
+        current.IsSelected = false;
+        foreach (var child in current.Children)
+        {
+            ClearSelection(child);
+        }
+    }
+
+    private static BookmarkItem? TryGetDraggedItem(IDataObject data)
+    {
+        var format = typeof(BookmarkItem).FullName!;
+        return data.GetDataPresent(format) ? data.GetData(format) as BookmarkItem : null;
+    }
+
+    private static BookmarkItem? FindBookmarkItem(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is FrameworkElement { DataContext: BookmarkItem item })
+            {
+                return item;
+            }
+
+            source = VisualTreeHelper.GetParent(source);
+        }
+
+        return null;
+    }
+
+    private static BookmarkItem? FindParent(BookmarkItem current, BookmarkItem target)
+    {
+        foreach (var child in current.Children)
+        {
+            if (child == target)
+            {
+                return current;
+            }
+
+            var nested = FindParent(child, target);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 }

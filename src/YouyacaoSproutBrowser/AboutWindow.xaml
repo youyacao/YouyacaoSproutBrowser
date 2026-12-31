@@ -1,0 +1,48 @@
+<!--
+  优雅草豆芽浏览器（Youyacao Sprout Browser）
+  产品来自成都市一颗优雅草科技有限公司
+  优雅草软件大全
+  www.youyacao.cn
+  主程序：卓伊凡
+  抖音号：zhuoivan
+  微信号：yikeyouyacao
+  QQ号：422108995
+  优雅草科技官网：www.youyacao.com
+  本产品是优雅草科技2026年12月31日年末发出的重磅产品之一
+  世界都进入人工智能AI时代，未来编码能力之上的就是创意能力，产品能力，运营能力，以及为用户体验考虑的能力
+-->
+<Window x:Class="YouyacaoSproutBrowser.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="关于我们"
+        Width="520"
+        Height="460"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource WindowGradientBrush}"
+        FontFamily="Segoe UI, Microsoft YaHei UI">
+    <DockPanel Margin="22">
+        <Button DockPanel.Dock="Bottom"
+                Content="关闭"
+                Width="88"
+                Height="34"
+                HorizontalAlignment="Right"
+                Style="{StaticResource PrimaryButton}"
+                Click="Close_Click" />
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Image Source="pack://application:,,,/Assets/logo.png" Width="48" Height="48" Margin="0,0,12,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="优雅草豆芽浏览器" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock x:Name="VersionText" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,12"
+                       Text="优雅草豆芽浏览器是成都市一颗优雅草科技有限公司推出的轻量 Windows 工作浏览器，面向日常办公和资料查阅。产品坚持无广告、纯净、免费，关闭窗口即完全退出，不在后台常驻。" />
+            <TextBlock TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,12"
+                       Text="当前版本提供多标签浏览、收藏夹栏与文件夹整理、快捷搜索、外观配色、主页设置、保存当前状态，以及异常关闭后的标签恢复。" />
+            <TextBlock TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="优雅草软件大全：www.youyacao.cn&#x0a;官网：www.youyacao.com&#x0a;主程序：卓伊凡&#x0a;抖音号：zhuoivan　微信号：yikeyouyacao　QQ号：422108995" />
+        </StackPanel>
+    </DockPanel>
+</Window>

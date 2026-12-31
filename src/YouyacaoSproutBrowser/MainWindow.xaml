@@ -22,7 +22,7 @@
         MinHeight="600"
         WindowState="Maximized"
         Icon="pack://application:,,,/Assets/app.ico"
-        Background="{StaticResource BgWindowBrush}"
+        Background="{DynamicResource WindowGradientBrush}"
         FontFamily="Segoe UI, Microsoft YaHei UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
@@ -40,7 +40,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="28" Height="28" CornerRadius="7" Background="#D5E4DB" VerticalAlignment="Top" Margin="0,2,10,0">
+                    <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource TabIconBrush}" VerticalAlignment="Top" Margin="0,2,10,0">
                         <Grid>
                             <Image Source="pack://application:,,,/Assets/logo.png" Width="18" Height="18"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -50,10 +50,10 @@
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding DisplayTitle}" FontSize="14" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                    TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="40" />
                         <TextBlock Text="{Binding DisplayUrl}" FontSize="12" Margin="0,4,0,0"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Button Grid.Column="2" Content="×" Width="24" Height="24" Margin="6,0,0,0"
@@ -75,7 +75,7 @@
                     <Image Source="{Binding Favicon}" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" FontSize="13"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     <Button Grid.Column="2" Content="×" Width="22" Height="22" Margin="6,0,0,0"
                             Style="{StaticResource ChromeButton}" FontSize="13"
@@ -97,10 +97,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#D5E3DB" />
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource HoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="{StaticResource BgSurfaceBrush}" />
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -110,6 +110,11 @@
         </Style>
     </Window.Resources>
 
+    <Grid>
+        <Image x:Name="ThemeBackgroundImage"
+               Stretch="UniformToFill"
+               Opacity="0.42"
+               IsHitTestVisible="False" />
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -124,15 +129,15 @@
         </Grid.ColumnDefinitions>
 
         <Border x:Name="TabRail"
-                Background="{StaticResource BgRailBrush}"
-                BorderBrush="{StaticResource BorderBrush}"
+                Background="{DynamicResource RailGradientBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,1,0">
             <DockPanel x:Name="TabRailDock" LastChildFill="True">
                 <StackPanel x:Name="BrandHeader" DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,12,12,4">
                     <Image Source="pack://application:,,,/Assets/logo.png" Width="28" Height="28" Margin="0,0,8,0" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="优雅草豆芽浏览器" FontWeight="SemiBold" FontSize="13" />
-                        <TextBlock Text="工作台" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="工作台" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
                 <Button x:Name="NewTabButton"
@@ -163,8 +168,8 @@
 
         <DockPanel x:Name="MainPane" LastChildFill="True">
             <Border DockPanel.Dock="Top"
-                    Background="{StaticResource BgToolbarBrush}"
-                    BorderBrush="{StaticResource BorderBrush}"
+                    Background="{DynamicResource ToolbarGradientBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,0,0,1"
                     Padding="12,10">
                 <Grid>
@@ -190,14 +195,28 @@
                                     Style="{StaticResource ChromeButton}"
                                     Click="BookmarkManagerButton_Click"
                                     ToolTip="整理、导入、导出收藏夹" />
+                            <Button Content="外观"
+                                    Style="{StaticResource ChromeButton}"
+                                    Click="AppearanceButton_Click"
+                                    ToolTip="选择蓝色、黄色、绿色、红色外观" />
+                            <Button Content="保存状态"
+                                    Style="{StaticResource ChromeButton}"
+                                    Click="SaveStateButton_Click"
+                                    ToolTip="保存当前打开的全部标签，下次启动时恢复" />
                             <Button Content="F12 审查"
                                     Style="{StaticResource ChromeButton}"
-                                    Margin="0,0,10,0"
                                     Click="DevToolsButton_Click"
                                     ToolTip="打开开发者审查工具 (F12)" />
+                            <Button Width="36" Height="36" Padding="4"
+                                    Style="{StaticResource ChromeButton}"
+                                    Margin="0,0,10,0"
+                                    Click="SettingsButton_Click"
+                                    ToolTip="打开设置">
+                                <Image Source="pack://application:,,,/Assets/shezhi.png" Width="22" Height="22" />
+                            </Button>
                             <TextBlock Text="标签位置" VerticalAlignment="Center" Margin="0,0,8,0"
-                                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
-                            <Border Background="#E4ECE7" CornerRadius="9" Padding="3">
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
+                            <Border Background="{DynamicResource DockTrackBrush}" CornerRadius="9" Padding="3">
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="DockLeftButton" Content="左侧" Style="{StaticResource DockButton}" Click="DockLeft_Click" ToolTip="标签放在左侧" />
                                     <Button x:Name="DockRightButton" Content="右侧" Style="{StaticResource DockButton}" Click="DockRight_Click" ToolTip="标签放在右侧" />
@@ -214,6 +233,42 @@
                             <Button Content="⌂" Style="{StaticResource ChromeButton}" Click="HomeButton_Click" ToolTip="新标签页" Margin="0,0,8,0" />
                         </StackPanel>
 
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Button x:Name="BaiduEngineButton"
+                                    Width="36" Height="36" Padding="4"
+                                    Style="{StaticResource ChromeButton}"
+                                    Click="BaiduEngineButton_Click"
+                                    ToolTip="使用百度搜索">
+                                <Image Source="pack://application:,,,/Assets/baidu.png" Width="22" Height="22" />
+                            </Button>
+                            <Button x:Name="BingEngineButton"
+                                    Width="36" Height="36" Padding="4"
+                                    Style="{StaticResource ChromeButton}"
+                                    Click="BingEngineButton_Click"
+                                    ToolTip="使用必应搜索">
+                                <Image Source="pack://application:,,,/Assets/biying.png" Width="22" Height="22" />
+                            </Button>
+                            <Grid Width="168" Margin="4,0,0,0">
+                                <TextBox x:Name="SearchBox"
+                                         Style="{StaticResource AddressBox}"
+                                         KeyDown="SearchBox_KeyDown"
+                                         TextChanged="SearchBox_TextChanged"
+                                         ToolTip="快捷搜索，回车开始 (Ctrl+K)" />
+                                <TextBlock x:Name="SearchPlaceholder"
+                                           Text="快捷搜索"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsHitTestVisible="False"
+                                           FontSize="13" />
+                            </Grid>
+                            <Button Content="搜索"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Margin="6,0,0,0"
+                                    Click="SearchButton_Click"
+                                    ToolTip="使用当前搜索引擎搜索" />
+                        </StackPanel>
+
                         <Grid>
                             <TextBox x:Name="AddressBox"
                                      Style="{StaticResource AddressBox}"
@@ -224,7 +279,7 @@
                                        Text="输入网址或搜索"
                                        Margin="14,0,0,0"
                                        VerticalAlignment="Center"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        IsHitTestVisible="False"
                                        FontSize="14" />
                         </Grid>
@@ -236,29 +291,80 @@
                                  Margin="0,8,0,0"
                                  IsIndeterminate="True"
                                  Visibility="Collapsed"
-                                 Foreground="{StaticResource AccentBrush}"
+                                 Foreground="{DynamicResource AccentBrush}"
                                  Background="Transparent"
                                  BorderThickness="0" />
                 </Grid>
             </Border>
 
-            <Grid x:Name="PageHost" Background="{StaticResource BgSurfaceBrush}" />
+            <Border DockPanel.Dock="Top"
+                    Background="{DynamicResource BarGradientBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="10,6">
+                <DockPanel>
+                    <TextBlock Text="收藏夹" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button DockPanel.Dock="Right"
+                            Content="整理"
+                            Style="{StaticResource ChromeButton}"
+                            Padding="10,4"
+                            MinHeight="28"
+                            FontSize="12"
+                            Click="BookmarkManagerButton_Click"
+                            ToolTip="整理收藏夹" />
+                    <Grid>
+                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                      PreviewMouseWheel="BookmarkBar_PreviewMouseWheel">
+                            <ItemsControl x:Name="BookmarkBarList">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type models:BookmarkItem}">
+                                        <Button Margin="0,0,6,0"
+                                                Padding="10,4"
+                                                MinHeight="28"
+                                                Style="{StaticResource ChromeButton}"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Tag="{Binding}"
+                                                Click="BookmarkBarItem_Click"
+                                                ToolTip="{Binding DisplaySubtitle}">
+                                            <TextBlock Text="{Binding BarTitle}" MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock x:Name="BookmarkBarEmpty"
+                                   Text="还没有书签，收藏页面后会显示在这里"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="12" />
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <Grid x:Name="PageHost" Background="Transparent" />
         </DockPanel>
 
         <Border Grid.Row="3"
                 Grid.Column="0"
                 Grid.ColumnSpan="3"
-                Background="#111814"
+                Background="{DynamicResource FooterBrush}"
                 Padding="12,8"
                 Cursor="Hand"
                 MouseLeftButtonUp="Footer_MouseLeftButtonUp"
                 ToolTip="打开优雅草科技官网">
             <DockPanel>
                 <Image Source="pack://application:,,,/Assets/company-mark.png" Height="32" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBlock VerticalAlignment="Center" Foreground="#D7EBDF" FontSize="13">
+                <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource FooterTextBrush}" FontSize="13">
                     www.youyacao.cn　　优雅草科技软件产品　　无广告　　纯净　　免费
                 </TextBlock>
             </DockPanel>
         </Border>
+    </Grid>
     </Grid>
 </Window>

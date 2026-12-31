@@ -18,14 +18,23 @@ namespace YouyacaoSproutBrowser.Services;
 
 public static class NewTabPage
 {
-    public static string BuildHtml()
+    public static string BuildHtml(Models.AppTheme theme = Models.AppTheme.Green, double backgroundOpacity = 0.42)
     {
+        var palette = ThemeService.GetPalette(theme);
+        var opacity = ThemeService.NormalizeOpacity(backgroundOpacity);
         var logoTag = string.Empty;
         var logoPath = Path.Combine(AppPaths.AssetsDirectory, "logo.png");
         if (File.Exists(logoPath))
         {
-            var base64 = Convert.ToBase64String(File.ReadAllBytes(logoPath));
-            logoTag = $"<img class=\"logo\" src=\"data:image/png;base64,{base64}\" alt=\"优雅草豆芽浏览器\" />";
+            logoTag = $"<img class=\"logo\" src=\"{AppPaths.AssetHostUri}logo.png\" alt=\"优雅草豆芽浏览器\" />";
+        }
+
+        var backgroundTag = string.Empty;
+        var backgroundFile = ThemeService.GetBackgroundFileName(theme);
+        var backgroundPath = Path.Combine(AppPaths.AssetsDirectory, backgroundFile);
+        if (File.Exists(backgroundPath))
+        {
+            backgroundTag = $"<div class=\"photo\" style=\"background-image:url('{AppPaths.AssetHostUri}{backgroundFile}');opacity:{opacity.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"></div>";
         }
 
         return $$"""
@@ -40,11 +49,21 @@ public static class NewTabPage
                 html, body {
                   margin: 0;
                   height: 100%;
-                  background: #f6f8f7;
+                  background:
+                    radial-gradient(circle at 18% 20%, {{palette.PageGlow}}33, transparent 32%),
+                    linear-gradient(135deg, {{palette.PageStart}}, {{palette.PageEnd}});
                   color: #1b2420;
                   font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
                 }
+                .photo {
+                  position: fixed;
+                  inset: 0;
+                  background-size: cover;
+                  background-position: center;
+                  pointer-events: none;
+                }
                 main {
+                  position: relative;
                   min-height: 100%;
                   display: flex;
                   align-items: center;
@@ -75,11 +94,12 @@ public static class NewTabPage
               </style>
             </head>
             <body>
+              {{backgroundTag}}
               <main>
                 <section>
                   {{logoTag}}
                   <h1>优雅草豆芽浏览器</h1>
-                  <p>在上方地址栏输入网址或搜索内容，开始工作。<br/>页面干净，标签清楚，关掉窗口即完全退出。</p>
+                  <p>在地址栏输入网址，或使用左侧快捷搜索。<br/>默认百度，也可切换必应。收藏夹栏可按文件夹打开书签。关掉窗口即完全退出。</p>
                 </section>
               </main>
             </body>

@@ -26,9 +26,15 @@ public static class AppPaths
 
     public static string BookmarksFile => Path.Combine(Root, "bookmarks.json");
 
+    public static string SessionFile => Path.Combine(Root, "session.json");
+
     public static string WebViewUserData => Path.Combine(Root, "WebView2");
 
     public static string AssetsDirectory => Path.Combine(AppContext.BaseDirectory, "Assets");
+
+    public const string AssetHostName = "youyacao.assets";
+
+    public static string AssetHostUri => "https://" + AssetHostName + "/";
 
     public static void EnsureCreated()
     {

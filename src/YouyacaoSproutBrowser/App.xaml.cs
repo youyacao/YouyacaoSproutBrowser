@@ -13,6 +13,7 @@
 // ============================================================================
 
 using System.Windows;
+using YouyacaoSproutBrowser.Services;
 
 namespace YouyacaoSproutBrowser;
 
@@ -21,6 +22,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         ShutdownMode = ShutdownMode.OnMainWindowClose;
+        ThemeService.Apply(SettingsStore.Load().Theme);
         base.OnStartup(e);
     }
 }

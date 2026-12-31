@@ -12,13 +12,13 @@
 // 世界都进入人工智能AI时代，未来编码能力之上的就是创意能力，产品能力，运营能力，以及为用户体验考虑的能力
 // ============================================================================
 
+using YouyacaoSproutBrowser.Models;
+
 namespace YouyacaoSproutBrowser.Services;
 
 public static class AddressResolver
 {
-    public const string SearchUrlPrefix = "https://cn.bing.com/search?q=";
-
-    public static string Resolve(string? input)
+    public static string Resolve(string? input, SearchEngine engine = SearchEngine.Baidu)
     {
         var text = (input ?? string.Empty).Trim();
         if (text.Length == 0)
@@ -36,7 +36,26 @@ public static class AddressResolver
             return "https://" + text;
         }
 
-        return SearchUrlPrefix + Uri.EscapeDataString(text);
+        return BuildSearchUrl(text, engine);
+    }
+
+    public static string BuildSearchUrl(string? query, SearchEngine engine = SearchEngine.Baidu)
+    {
+        var text = (query ?? string.Empty).Trim();
+        if (text.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var encoded = Uri.EscapeDataString(text);
+        return Normalize(engine) == SearchEngine.Bing
+            ? "https://cn.bing.com/search?q=" + encoded
+            : "https://www.baidu.com/s?wd=" + encoded;
+    }
+
+    public static SearchEngine Normalize(SearchEngine engine)
+    {
+        return engine == SearchEngine.Bing ? SearchEngine.Bing : SearchEngine.Baidu;
     }
 
     public static bool LooksLikeUrl(string? input)

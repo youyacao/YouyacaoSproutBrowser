@@ -24,4 +24,8 @@ public sealed class AppSettings
     public double WindowLeft { get; set; } = double.NaN;
     public double WindowTop { get; set; } = double.NaN;
     public bool WindowMaximized { get; set; } = true;
+    public SearchEngine SearchEngine { get; set; } = SearchEngine.Baidu;
+    public AppTheme Theme { get; set; } = AppTheme.Green;
+    public string HomePage { get; set; } = string.Empty;
+    public double BackgroundOpacity { get; set; } = 0.42;
 }

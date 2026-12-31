@@ -45,6 +45,10 @@ public static class SettingsStore
                 settings.WindowMaximized = true;
             }
 
+            settings.SearchEngine = AddressResolver.Normalize(settings.SearchEngine);
+            settings.Theme = ThemeService.Normalize(settings.Theme);
+            settings.HomePage = (settings.HomePage ?? string.Empty).Trim();
+            settings.BackgroundOpacity = ThemeService.NormalizeOpacity(settings.BackgroundOpacity);
             return settings;
         }
         catch

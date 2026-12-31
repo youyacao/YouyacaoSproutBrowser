@@ -39,21 +39,32 @@ public partial class MainWindow : Window
     private CoreWebView2Environment? _environment;
     private BrowserTab? _activeTab;
     private BookmarkManagerWindow? _bookmarkManager;
+    private AppearanceWindow? _appearanceWindow;
+    private SettingsWindow? _settingsWindow;
+    private SessionState _session = new();
+    private readonly DispatcherTimer _sessionTimer;
     private bool _syncingSelection;
     private bool _ready;
+    private bool _restoringSession;
 
     public MainWindow()
     {
         _settings = SettingsStore.Load();
         _bookmarks.Load();
+        _bookmarks.Changed += (_, _) => Dispatcher.Invoke(RefreshBookmarkBar);
         InitializeComponent();
         RestoreWindowPlacement();
         TabList.ItemsSource = _tabs;
         ApplyTabDock(_settings.TabDock, persist: false);
+        ApplySearchEngine(_settings.SearchEngine, persist: false);
+        RefreshBookmarkBar();
         UpdateRestoreButton();
+        ApplyThemeBackground();
 
         _suspendTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _suspendTimer.Tick += async (_, _) => await SuspendIdleTabsAsync();
+        _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _sessionTimer.Tick += (_, _) => PersistLiveSession(cleanExit: false);
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -69,7 +80,13 @@ public partial class MainWindow : Window
             _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: AppPaths.WebViewUserData);
             _ready = true;
             _suspendTimer.Start();
-            await CreateTabAsync(activate: true);
+            _session = SessionStore.Load();
+            var crashed = !_session.CleanExit && _session.LiveTabs.Count > 0;
+            _session.CleanExit = false;
+            SessionStore.Save(_session);
+            await RestoreStartupTabsAsync(crashed);
+            _sessionTimer.Start();
+            PersistLiveSession(cleanExit: false);
             AddressBox.Focus();
             AddressBox.SelectAll();
         }
@@ -93,8 +110,10 @@ public partial class MainWindow : Window
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _suspendTimer.Stop();
+        _sessionTimer.Stop();
         CaptureWindowPlacement();
         SettingsStore.Save(_settings);
+        PersistLiveSession(cleanExit: true);
         DisposeAllTabs();
     }
 
@@ -148,6 +167,11 @@ public partial class MainWindow : Window
             e.Handled = true;
             AddressBox.Focus();
             AddressBox.SelectAll();
+        }
+        else if (ctrl && e.Key == Key.K)
+        {
+            e.Handled = true;
+            FocusSearchBox();
         }
         else if (ctrl && e.Key == Key.Tab)
         {
@@ -226,6 +250,31 @@ public partial class MainWindow : Window
         await NavigateActiveAsync(AddressBox.Text);
     }
 
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        UpdateSearchPlaceholder();
+    }
+
+    private async void SearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        await SearchActiveAsync(SearchBox.Text);
+    }
+
+    private async void SearchButton_Click(object sender, RoutedEventArgs e)
+    {
+        await SearchActiveAsync(SearchBox.Text);
+    }
+
+    private void BaiduEngineButton_Click(object sender, RoutedEventArgs e) => ApplySearchEngine(SearchEngine.Baidu, persist: true);
+
+    private void BingEngineButton_Click(object sender, RoutedEventArgs e) => ApplySearchEngine(SearchEngine.Bing, persist: true);
+
     private void BackButton_Click(object sender, RoutedEventArgs e) => GoBack();
 
     private void ForwardButton_Click(object sender, RoutedEventArgs e) => GoForward();
@@ -240,6 +289,12 @@ public partial class MainWindow : Window
         }
 
         await EnsureTabViewAsync(_activeTab);
+        if (!string.IsNullOrWhiteSpace(_settings.HomePage))
+        {
+            await NavigateActiveAsync(_settings.HomePage);
+            return;
+        }
+
         ShowNewTab(_activeTab);
         UpdateChrome();
     }
@@ -305,7 +360,7 @@ public partial class MainWindow : Window
 
         var view = new WebView2
         {
-            DefaultBackgroundColor = System.Drawing.Color.White
+            DefaultBackgroundColor = System.Drawing.Color.Transparent
         };
         tab.View = view;
         tab.IsDiscarded = false;
@@ -328,6 +383,18 @@ public partial class MainWindow : Window
     private void ConfigureView(BrowserTab tab, WebView2 view)
     {
         var core = view.CoreWebView2;
+        try
+        {
+            core.SetVirtualHostNameToFolderMapping(
+                AppPaths.AssetHostName,
+                AppPaths.AssetsDirectory,
+                CoreWebView2HostResourceAccessKind.Allow);
+        }
+        catch (ArgumentException)
+        {
+            // Mapping is applied once per WebView.
+        }
+
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.AreDevToolsEnabled = true;
         core.Settings.IsStatusBarEnabled = false;
@@ -484,7 +551,19 @@ public partial class MainWindow : Window
         tab.Url = string.Empty;
         tab.Title = "新标签页";
         tab.Favicon = null;
-        tab.View?.NavigateToString(NewTabPage.BuildHtml());
+        if (tab.View?.CoreWebView2 is null)
+        {
+            return;
+        }
+
+        try
+        {
+            tab.View.NavigateToString(NewTabPage.BuildHtml(ThemeService.Current, _settings.BackgroundOpacity));
+        }
+        catch (ArgumentException)
+        {
+            // New tab HTML should stay small; ignore a rejected navigation instead of closing the browser.
+        }
     }
 
     private async Task ActivateTabAsync(BrowserTab tab)
@@ -553,7 +632,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var target = AddressResolver.Resolve(input);
+        var target = AddressResolver.Resolve(input, _settings.SearchEngine);
         if (string.IsNullOrWhiteSpace(target))
         {
             return;
@@ -564,6 +643,46 @@ public partial class MainWindow : Window
         _activeTab.Url = target;
         _activeTab.View?.CoreWebView2?.Navigate(target);
         PageHost.Focus();
+    }
+
+    private async Task SearchActiveAsync(string query)
+    {
+        var target = AddressResolver.BuildSearchUrl(query, _settings.SearchEngine);
+        if (string.IsNullOrWhiteSpace(target) || _activeTab is null)
+        {
+            return;
+        }
+
+        await EnsureTabViewAsync(_activeTab);
+        ResumeTab(_activeTab);
+        _activeTab.Url = target;
+        _activeTab.View?.CoreWebView2?.Navigate(target);
+        PageHost.Focus();
+    }
+
+    private void ApplySearchEngine(SearchEngine engine, bool persist)
+    {
+        engine = AddressResolver.Normalize(engine);
+        _settings.SearchEngine = engine;
+        BaiduEngineButton.Background = engine == SearchEngine.Baidu
+            ? (Brush)FindResource("AccentSoftBrush")
+            : Brushes.Transparent;
+        BingEngineButton.Background = engine == SearchEngine.Bing
+            ? (Brush)FindResource("AccentSoftBrush")
+            : Brushes.Transparent;
+        SearchBox.ToolTip = engine == SearchEngine.Bing
+            ? "使用必应快捷搜索，回车开始 (Ctrl+K)"
+            : "使用百度快捷搜索，回车开始 (Ctrl+K)";
+        if (persist)
+        {
+            SettingsStore.Save(_settings);
+        }
+    }
+
+    private void FocusSearchBox()
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
     }
 
     private void GoBack()
@@ -889,6 +1008,13 @@ public partial class MainWindow : Window
             : Visibility.Collapsed;
     }
 
+    private void UpdateSearchPlaceholder()
+    {
+        SearchPlaceholder.Visibility = string.IsNullOrWhiteSpace(SearchBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
     private void UpdateWindowTitle()
     {
         Title = _activeTab is null || _activeTab.IsNewTab
@@ -920,7 +1046,42 @@ public partial class MainWindow : Window
 
     private void BookmarkManagerButton_Click(object sender, RoutedEventArgs e) => OpenBookmarkManager();
 
+    private void AppearanceButton_Click(object sender, RoutedEventArgs e) => OpenAppearance();
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void SaveStateButton_Click(object sender, RoutedEventArgs e) => SaveCurrentState();
+
     private void DevToolsButton_Click(object sender, RoutedEventArgs e) => OpenDevTools();
+
+    private void BookmarkBar_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is ScrollViewer viewer)
+        {
+            viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset - e.Delta);
+            e.Handled = true;
+        }
+    }
+
+    private void BookmarkBarItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: BookmarkItem item })
+        {
+            return;
+        }
+
+        if (item.IsFolder)
+        {
+            var owner = (Button)sender;
+            Dispatcher.BeginInvoke(() => ShowBookmarkFolderMenu(owner, item));
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.Url))
+        {
+            _ = NavigateActiveAsync(item.Url);
+        }
+    }
 
     private async void Footer_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
@@ -989,6 +1150,7 @@ public partial class MainWindow : Window
         }
 
         UpdateBookmarkButton();
+        RefreshBookmarkBar();
     }
 
     private void UpdateBookmarkButton()
@@ -1013,8 +1175,256 @@ public partial class MainWindow : Window
         {
             _bookmarkManager = null;
             UpdateBookmarkButton();
+            RefreshBookmarkBar();
         };
         _bookmarkManager.Show();
+    }
+
+    private void OpenAppearance()
+    {
+        if (_appearanceWindow is { IsVisible: true })
+        {
+            _appearanceWindow.Activate();
+            return;
+        }
+
+        _appearanceWindow = new AppearanceWindow(_settings.BackgroundOpacity) { Owner = this };
+        _appearanceWindow.ThemeSelected += (_, theme) => ApplyTheme(theme);
+        _appearanceWindow.OpacityChanged += (_, opacity) => ApplyBackgroundOpacity(opacity);
+        _appearanceWindow.Closed += (_, _) => _appearanceWindow = null;
+        _appearanceWindow.Show();
+    }
+
+    private void OpenSettings()
+    {
+        if (_settingsWindow is { IsVisible: true })
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_settings.HomePage) { Owner = this };
+        _settingsWindow.SaveStateRequested += (_, _) => SaveCurrentState();
+        if (_settingsWindow.ShowDialog() == true)
+        {
+            var home = _settingsWindow.HomePage;
+            _settings.HomePage = string.IsNullOrWhiteSpace(home) ? string.Empty : AddressResolver.Resolve(home, _settings.SearchEngine);
+            SettingsStore.Save(_settings);
+        }
+
+        _settingsWindow = null;
+    }
+
+    private void ApplyTheme(AppTheme theme)
+    {
+        _settings.Theme = ThemeService.Normalize(theme);
+        ThemeService.Apply(_settings.Theme);
+        SettingsStore.Save(_settings);
+        ApplyThemeBackground();
+        ApplySearchEngine(_settings.SearchEngine, persist: false);
+        HighlightDockButtons(_settings.TabDock);
+        foreach (var tab in _tabs.Where(t => t.IsNewTab))
+        {
+            ShowNewTab(tab);
+        }
+    }
+
+    private void ApplyBackgroundOpacity(double opacity)
+    {
+        _settings.BackgroundOpacity = ThemeService.NormalizeOpacity(opacity);
+        SettingsStore.Save(_settings);
+        ApplyThemeBackground();
+        foreach (var tab in _tabs.Where(t => t.IsNewTab))
+        {
+            ShowNewTab(tab);
+        }
+    }
+
+    private void ApplyThemeBackground()
+    {
+        ThemeBackgroundImage.Source = new BitmapImage(new Uri(ThemeService.GetBackgroundPackUri(_settings.Theme), UriKind.Absolute));
+        ThemeBackgroundImage.Opacity = ThemeService.NormalizeOpacity(_settings.BackgroundOpacity);
+        SetChromeOpacity(0.82);
+    }
+
+    private void SetChromeOpacity(double opacity)
+    {
+        SetBrushOpacity("RailGradientBrush", opacity);
+        SetBrushOpacity("ToolbarGradientBrush", opacity);
+        SetBrushOpacity("BarGradientBrush", opacity);
+        SetBrushOpacity("WindowGradientBrush", 0.55);
+    }
+
+    private static void SetBrushOpacity(string key, double opacity)
+    {
+        if (Application.Current.TryFindResource(key) is not Brush brush)
+        {
+            return;
+        }
+
+        if (brush.IsFrozen)
+        {
+            brush = brush switch
+            {
+                LinearGradientBrush gradient => new LinearGradientBrush
+                {
+                    StartPoint = gradient.StartPoint,
+                    EndPoint = gradient.EndPoint,
+                    GradientStops = new GradientStopCollection(gradient.GradientStops.Select(stop => new GradientStop(stop.Color, stop.Offset)))
+                },
+                SolidColorBrush solid => new SolidColorBrush(solid.Color),
+                _ => brush.CloneCurrentValue()
+            };
+            Application.Current.Resources[key] = brush;
+        }
+
+        if (!brush.IsFrozen)
+        {
+            brush.Opacity = opacity;
+        }
+    }
+
+    private async Task RestoreStartupTabsAsync(bool crashed)
+    {
+        if (crashed)
+        {
+            var restore = MessageBox.Show(
+                this,
+                "检测上次异常关闭，是否恢复当时关闭的所有标签",
+                "优雅草豆芽浏览器",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) == MessageBoxResult.Yes;
+            if (restore)
+            {
+                await RestoreTabsAsync(_session.LiveTabs, _session.LiveActiveIndex);
+                return;
+            }
+        }
+        else if (_session.HasSavedState && _session.SavedTabs.Count > 0)
+        {
+            await RestoreTabsAsync(_session.SavedTabs, _session.SavedActiveIndex);
+            return;
+        }
+
+        await CreateTabAsync(activate: true);
+    }
+
+    private async Task RestoreTabsAsync(IReadOnlyList<SessionTab> tabs, int activeIndex)
+    {
+        _restoringSession = true;
+        try
+        {
+            if (tabs.Count == 0)
+            {
+                await CreateTabAsync(activate: true);
+                return;
+            }
+
+            BrowserTab? active = null;
+            for (var i = 0; i < tabs.Count; i++)
+            {
+                var record = tabs[i];
+                var tab = await CreateTabAsync(activate: false, url: string.IsNullOrWhiteSpace(record.Url) ? null : record.Url);
+                if (!string.IsNullOrWhiteSpace(record.Title))
+                {
+                    tab.Title = record.Title;
+                }
+
+                if (i == Math.Clamp(activeIndex, 0, tabs.Count - 1))
+                {
+                    active = tab;
+                }
+            }
+
+            await ActivateTabAsync(active ?? _tabs[0]);
+        }
+        finally
+        {
+            _restoringSession = false;
+            PersistLiveSession(cleanExit: false);
+        }
+    }
+
+    private void SaveCurrentState()
+    {
+        _session.SavedTabs = CaptureTabs();
+        _session.SavedActiveIndex = Math.Max(0, _tabs.IndexOf(_activeTab ?? _tabs.FirstOrDefault()!));
+        _session.HasSavedState = _session.SavedTabs.Count > 0;
+        PersistLiveSession(cleanExit: false);
+        MessageBox.Show(this, "当前打开的标签已保存，下次启动浏览器时会自动恢复。", "保存状态", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void PersistLiveSession(bool cleanExit)
+    {
+        if ((!_ready && !cleanExit) || _restoringSession)
+        {
+            return;
+        }
+
+        _session.LiveTabs = CaptureTabs();
+        _session.LiveActiveIndex = Math.Max(0, _tabs.IndexOf(_activeTab ?? _tabs.FirstOrDefault()!));
+        _session.CleanExit = cleanExit;
+        SessionStore.Save(_session);
+    }
+
+    private List<SessionTab> CaptureTabs()
+    {
+        return _tabs.Select(tab => new SessionTab
+        {
+            Title = tab.Title,
+            Url = tab.IsNewTab ? string.Empty : tab.Url
+        }).ToList();
+    }
+
+    private void RefreshBookmarkBar()
+    {
+        var items = _bookmarks.GetBarItems();
+        BookmarkBarList.ItemsSource = null;
+        BookmarkBarList.ItemsSource = items;
+        BookmarkBarEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BookmarkBarList.Visibility = items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ShowBookmarkFolderMenu(Button owner, BookmarkItem folder)
+    {
+        var menu = new ContextMenu();
+        FillBookmarkMenu(menu.Items, folder);
+        if (menu.Items.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = "空文件夹", IsEnabled = false });
+        }
+
+        menu.PlacementTarget = owner;
+        menu.IsOpen = true;
+    }
+
+    private void FillBookmarkMenu(ItemCollection items, BookmarkItem folder)
+    {
+        foreach (var child in folder.Children)
+        {
+            if (child.IsFolder)
+            {
+                var nested = new MenuItem { Header = child.Title };
+                FillBookmarkMenu(nested.Items, child);
+                if (nested.Items.Count == 0)
+                {
+                    nested.Items.Add(new MenuItem { Header = "空文件夹", IsEnabled = false });
+                }
+
+                items.Add(nested);
+                continue;
+            }
+
+            var entry = new MenuItem { Header = child.Title, Tag = child.Url, ToolTip = child.Url };
+            entry.Click += async (_, _) =>
+            {
+                if (entry.Tag is string url && !string.IsNullOrWhiteSpace(url))
+                {
+                    await NavigateActiveAsync(url);
+                }
+            };
+            items.Add(entry);
+        }
     }
 
     private void OpenDevTools()

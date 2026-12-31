@@ -14,7 +14,7 @@
 
 #define MyAppName "优雅草豆芽浏览器"
 #define MyAppNameEn "Youyacao Sprout Browser"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.3"
 #define MyAppPublisher "优雅草科技"
 #define MyAppURL "https://www.youyacao.cn"
 #define MyAppExeName "YouyacaoSproutBrowser.exe"
@@ -33,7 +33,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 LicenseFile=NOTICE.txt
 OutputDir=output
-OutputBaseFilename=YouyacaoSproutBrowser-Setup-1.0.0
+OutputBaseFilename=YouyacaoSproutBrowser-Setup-1.0.3
 SetupIconFile=..\src\YouyacaoSproutBrowser\Assets\app.ico
 WizardImageFile=wizard.bmp
 WizardSmallImageFile=wizard-small.bmp
