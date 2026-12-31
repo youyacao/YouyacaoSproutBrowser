@@ -1,8 +1,27 @@
+<!--
+  优雅草豆芽浏览器（Youyacao Sprout Browser）
+  产品来自成都市一颗优雅草科技有限公司
+  优雅草软件大全
+  www.youyacao.cn
+  主程序：卓伊凡
+  抖音号：zhuoivan
+  微信号：yikeyouyacao
+  QQ号：422108995
+  优雅草科技官网：www.youyacao.com
+  本产品是优雅草科技2026年12月31日年末发出的重磅产品之一
+  世界都进入人工智能AI时代，未来编码能力之上的就是创意能力，产品能力，运营能力，以及为用户体验考虑的能力
+-->
+
 # 优雅草豆芽浏览器（Youyacao Sprout Browser）
 
 **发布日期：2026年12月31日**  
-**出品：优雅草科技**  
-**官网：[www.youyacao.cn](https://www.youyacao.cn)**
+**出品：成都市一颗优雅草科技有限公司**  
+**优雅草软件大全：[www.youyacao.cn](https://www.youyacao.cn)**  
+**官网：[www.youyacao.com](https://www.youyacao.com)**  
+**主程序：卓伊凡**  
+**抖音号：zhuoivan　微信号：yikeyouyacao　QQ号：422108995**
+
+世界都进入人工智能AI时代，未来编码能力之上的就是创意能力，产品能力，运营能力，以及为用户体验考虑的能力。
 
 优雅草豆芽浏览器，是优雅草科技 2026 年末推出的一款重磅收尾产品。我们自己长期使用浏览器办公，反复遇到推荐流、弹窗、后台常驻、标签难看清、关错页找不回这些问题，因此决定做一款真正给工作用的轻量浏览器。
 
@@ -30,10 +49,17 @@
 - 闲置标签会尽量挂起，标签过多时回收不活跃页面以降低内存
 - 产品 Logo 使用 `logo.svg`，底部展示公司标识 `youyacao.png`
 
-## 技术选型
+## 技术栈
 
-- **WPF + .NET 8**：Windows 桌面端成熟稳定，适合长期维护
-- **Microsoft Edge WebView2**：使用系统已有的 Chromium 内核，不必捆绑整份浏览器引擎
+- **操作系统**：Windows 10 / 11，仅 PC 桌面端
+- **开发语言**：C#
+- **界面框架**：WPF（Windows Presentation Foundation）
+- **运行时**：.NET 8（`net8.0-windows`）
+- **浏览内核**：Microsoft Edge WebView2 `1.0.4443.33`，使用系统 Chromium 内核，不捆绑整份浏览器引擎
+- **开发者工具**：WebView2 DevTools，支持 `F12` 审查
+- **本地数据**：JSON 保存设置与收藏夹；收藏夹支持 Netscape HTML 导入 / 导出
+- **安装打包**：Inno Setup 6；正式包为 win-x64 自包含发布，最终用户不必单独安装 .NET
+- **资源与标识**：产品 Logo 使用 `logo.svg`，公司标识使用 `youyacao.png`
 
 ## 安装
 
@@ -85,8 +111,15 @@ dotnet run --project src\YouyacaoSproutBrowser\YouyacaoSproutBrowser.csproj
 
 ## 公司与支持
 
-优雅草科技软件产品  
+成都市一颗优雅草科技有限公司  
+优雅草软件大全 · 优雅草科技软件产品  
 无广告 · 纯净 · 免费  
-[www.youyacao.cn](https://www.youyacao.cn)
+软件大全：[www.youyacao.cn](https://www.youyacao.cn)  
+官网：[www.youyacao.com](https://www.youyacao.com)  
+主程序：卓伊凡  
+抖音号：zhuoivan　微信号：yikeyouyacao　QQ号：422108995
+
+本产品是优雅草科技 2026年12月31日年末发出的重磅产品之一。  
+世界都进入人工智能AI时代，未来编码能力之上的就是创意能力，产品能力，运营能力，以及为用户体验考虑的能力。
 
 底部保留公司标识，是为了让使用者知道产品来源，也便于优雅草科技继续开展企业服务，从而把个人版做得更稳、更长久。
