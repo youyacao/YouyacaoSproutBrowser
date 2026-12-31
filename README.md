@@ -36,6 +36,34 @@ https://gitcode.com/youyacao/YouyacaoSproutBrowser
 
 https://github.com/youyacao/YouyacaoSproutBrowser
 
+
+## EXE安装包下载地址
+
+
+蓝奏云
+
+
+https://youyacao.lanzouq.com/iyZ194lcagod
+
+百度网盘
+
+通过网盘分享的文件：优雅草清理器 Setup 1.0.3.exe
+链接: https://pan.baidu.com/s/15qPV_EB-Q3KVT_mnyg-Y-w?pwd=txii 提取码: txii 
+
+
+## 截图
+
+![](https://qiniudoccun.youyacao.com//youyacaodoc_acafac24b5651d4ed0819d05ba96551a.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_475cbb3891d04a72b5e98d1a63d4d221.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_baac73fc2a8c555de102c4a851867c88.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_f7436ac6d833bca781ef6b94ef0106a3.png)
+
+![](https://qiniudoccun.youyacao.com//youyacaodoc_3bb7df0c7ae0fdcb9f2bf91ad0d430c8.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_45e45edffd6a1e22a242ed3abf8abe53.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_79fcb3937fceb5710cdd279c60183aaa.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_dc812c45743aa9de91da0e58113f25f6.png)
+![](https://qiniudoccun.youyacao.com//youyacaodoc_5a08236e55f43cd06105e46dec3a923b.png)
+
 ## 本版本更新
 
 版本 **1.0.3**，发布日期 **2026年12月31日**。
